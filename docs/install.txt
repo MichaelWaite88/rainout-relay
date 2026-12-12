@@ -1,0 +1,6 @@
+Sat Dec 12 17:07:26 UTC 2026
+aws-cli/2.43.7 Python/3.14.10 Linux/6.18.64 exe/x86_64.debian.13
+$ aws agent-toolkit add-skill --skill-name aws-amplify --agent codex
+  Installed aws-amplify (v3) to Codex — ~/.agents/skills/.
+$ sha256sum ~/.agents/skills/aws-amplify/SKILL.md
+14ff3d0279a0b3cd783ef6f13881cd97fbfe05a9ff7fe2bf0679a6974cfff551
