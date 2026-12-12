@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#113e34">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.weather.gov; worker-src 'self'; manifest-src 'self'; font-src data:; script-src 'sha256-@@hash@@'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>Rainout Relay · Field and court scheduling</title>
+<style>@@style@@</style>
+</head>
+<body>
+<header><div class="wrap nav">
+<div class="brand"><svg viewBox="0 0 40 40" width="39" height="39" aria-hidden="true"><path fill="#15473c" d="M2 2h36v22Q36 33 20 39 4 33 2 24Z"/><path d="M9 11h10m-12 6h7m-6 6h5" fill="none" stroke="#bded89" stroke-width="2.6"/><path fill="#ffcb59" d="m26 6-12 15h7l-4 11 14-16h-8z"/></svg><span>RAINOUT <i>RELAY</i></span></div>
+<nav id="nav"></nav>
+</div></header>
+<main class="wrap" id="main"></main>
+<dialog id="modal" aria-labelledby="heading"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<template id="scenery">
+<svg viewBox="0 0 680 168" preserveAspectRatio="xMaxYMid slice" role="presentation" aria-hidden="true">
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0.95" y2=".7"><stop stop-color="#133f35"/><stop offset=".65" stop-color="#35635a"/><stop offset="1" stop-color="#9bb5a0"/></linearGradient>
+ <linearGradient id="fog"><stop stop-color="#123e34"/><stop offset=".64" stop-color="#123e34" stop-opacity=".07"/><stop offset="1" stop-color="#123e34" stop-opacity="0"/></linearGradient>
+ <pattern id="rain" width="82" height="51" patternUnits="userSpaceOnUse"><path stroke="#f1ffe2" opacity=".3" stroke-width=".9" d="m20 4-8 16m42 1-14 28m28-12-3 6M7 30l-4 8"/></pattern>
+ <g id="tree"><path fill="#184638" d="M-2-10V0h4v-10h9l-7-10h5L3-30h4L0-45-7-30h4l-6 10h5l-7 10z"/></g>
+ <pattern id="trees" x="0" y="0" width="60" height="70" patternUnits="userSpaceOnUse">
+ <use href="#tree" transform="translate(10 68) scale(.84)"/><use href="#tree" transform="translate(26 69) scale(1.3)"/><use href="#tree" transform="translate(45 64) scale(.7)"/><use href="#tree" transform="translate(58 70) scale(1)"/></pattern>
+ <pattern id="bulbs" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.35" fill="#fff5c9"/></pattern>
+ <g id="tower"><path d="M0 0v91" stroke="#143e36" stroke-width="4"/><path d="M-2 22H2M-10 9L0 19 10 9" stroke="#143e36" fill="none" stroke-width="2"/>
+ <g transform="rotate(-9)"><rect x="-20" y="-8" width="40" height="22" fill="#113c36"/><rect x="-18" y="-6" width="36" height="18" fill="url(#bulbs)"/></g></g>
+ <pattern id="net" width="5" height="5" patternUnits="userSpaceOnUse"><path fill="none" stroke="#e2f3e6" stroke-width=".45" d="M0 0h5v5"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0H680V168H0Z"/>
+<path d="M145 42Q196 0 246 21Q276 15 292 30Q333 25 354 49H144M467 30Q492 4 520 15Q557 -6 601 16Q624 14 636 30" fill="#204f48" opacity=".42"/>
+<path fill="#568474" d="M0 97 130 48 315 92 417 58 509 87 627 33 680 53V124H0Z"/>
+<path fill="#306251" d="M0 105 175 70 305 103 478 62 548 91 680 51v77H0Z"/>
+<rect x="0" y="49" width="690" height="61" fill="url(#trees)" transform="translate(0 45)"/>
+<path fill="#153f34" d="M0 100h680v14H0z"/>
+<path fill="#f7ffcc" opacity=".14" d="m383 23-12 86h171L410 19zM622 35l-7 82H494l100-86z"/>
+<use href="#tower" transform="translate(390 16) scale(1.1)"/><use href="#tower" transform="translate(610 31) scale(-.9 .9)"/>
+<path fill="#32815a" d="M0 107h680v61H0Z"/><path fill="#489461" d="m98 107-96 61h90l73-61h66l-50 61h90l23-61h69l-1 61h90l-22-61h62l50 61h90l-71-61h65l71 51v-51z"/>
+<g stroke="#ddf6c8" stroke-width="1.5" opacity=".8" fill="none">
+ <path d="M0 114h680m-228 0-52 54m146-54-8 29h142m-41-29 3 10h38M466 147c55 0 77-9 74-15s-16-9-46-9"/>
+ <ellipse cx="425" cy="141" rx="75" ry="14"/><path d="M51 159h629" opacity=".35"/></g>
+<path fill="url(#net)" stroke="#f5ffe0" stroke-width="2" d="M525 115V87h67v28m0-28 14 12v16h-14"/><path fill="#142f29" d="M632 117h2v37h-2z"/><path d="M633 117q18 2 29 10l-29 5z" fill="#ffca55"/>
+<path fill="url(#rain)" d="M0 0h680v168H0z"/><path fill="url(#fog)" d="M0 0h680v168H0z"/>
+</svg>
+</template>
+<script>@@js@@</script>
+</body></html>

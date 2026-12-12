@@ -1,0 +1,39 @@
+
+.accessbar{display:flex;gap:9px;align-items:center;margin:10px 0 14px;flex-wrap:wrap}
+.accessbar .link{font-size:13px}
+.rolepill{background:#dfece4;border-radius:16px;color:#215c48;padding:5px 11px;font-size:13px;font-weight:700;margin-right:auto}
+.accessbar .vicon{height:28px}
+.loginbox,.membermain{max-width:690px;margin:20px auto}
+.loginbox{background:white;border:1px solid var(--line);border-radius:18px;padding:25px;margin:9vh auto;max-width:440px}
+.loginbox h1{font-size:32px;max-width:100%;letter-spacing:-1.2px}
+.loginbox p{margin:10px 0 14px}
+.memberrow{padding:15px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.memberrow+.memberrow{border-top:1px solid var(--line)}
+.memberrow>div{min-width:0;overflow-wrap:anywhere}
+.memberrow small,.assignlist small{display:block;color:var(--muted);font-size:13px}
+.membermain .vdaytop{padding:12px 16px}
+.memberintro{font-size:14px;color:#366150;margin:9px 0}
+.assignlist,#feed{max-height:38dvh;overflow:auto;overscroll-behavior:contain}
+.assignlist label{display:flex;align-items:center;padding:9px 0;gap:8px;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
+.assignlist input{flex-shrink:0}
+#feed{background:#f5f7f4;border:1px solid var(--line);border-radius:13px;padding:8px}
+.bubble{background:white;border-radius:10px 10px 10px 2px;padding:10px 12px;max-width:90%;width:fit-content;margin:7px 0;overflow-wrap:anywhere;font-size:14px}
+.bubble.self{margin-left:auto;border-radius:10px 10px 2px 10px;background:#dcefe3}
+.bubble p{margin:4px 0}.bubble small{margin-left:8px;color:var(--muted)}
+.bubble .link{padding:0;font-size:12px}
+#body,#newpass{height:72px}
+@media(max-width:600px){
+.accessbar{gap:5px;margin:5px 0 10px}
+.accessbar .link{font-size:12px;padding:4px}
+.rolepill{font-size:11px;padding:5px 9px}
+.facility .membermain{margin-top:10px}
+.memberrow{padding:12px;font-size:14px}
+.memberrow button{flex-shrink:0}
+.membermain .accessbar [data-act=talk]{display:none}
+.facility .vhero{margin-bottom:8px}
+}
+@media(max-width:370px){
+.rolepill{font-size:10px;padding:4px 6px}
+.accessbar{gap:2px}
+.accessbar .link{font-size:11px}
+}
