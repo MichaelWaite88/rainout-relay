@@ -1,0 +1,15 @@
+node_modules
+dist/
+.amplify/
+.secrets/
+.env*
+amplify.local.json
+.DS_Store
+*.log
+
+private.json
+contacts.json
+*.pem
+*.key
+__pycache__/
+.venv/

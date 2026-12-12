@@ -1,0 +1,20 @@
+{
+ "name": "rainout-relay",
+ "version": "3.0.0",
+ "private": true,
+ "license": "MIT",
+ "description": "Book sports spaces and compare weather recovery plans.",
+ "scripts": {
+  "test": "node --test tests/*.test.cjs",
+  "build": "node scripts/build.cjs",
+  "start": "node scripts/club.cjs",
+  "preview": "node scripts/serve.cjs"
+ },
+ "engines": {
+  "node": ">=22"
+ },
+ "dependencies": {
+  "qrcode-generator": "2.0.4",
+  "web-push": "3.6.7"
+ }
+}
