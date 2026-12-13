@@ -1,5 +1,5 @@
 {
-  "name": "rainout-relay",
+  "name": "rainout-relay-source",
   "deploy": {
     "install": "npm ci --ignore-scripts",
     "build": "npm run build",

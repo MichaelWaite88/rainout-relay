@@ -1,14 +1,20 @@
-# Rainout Relay 3.0
+# Rainout Relay 3.1
 
-A field and court calendar for regular bookings, bad weather and team communication. The sample park is fictional.
+**“Do we turn around?”** When rain closes the fields, a family needs a time and a place. Rainout Relay lets park staff compare four recovery plans and prepare an update for each group.
+
+[Try the app](https://rainout-relay-source.amplify.app/) · [Watch the narrated demo](https://youtu.be/OjEIf8F-HXA) · [Reproduce the results](docs/verification.md) · [Amplify build record](docs/toolkit.md)
+
+Open the fictional Riverside calendar and choose **Try a rainout**. You can also use **Weather → Compare recovery plans**. Toggle **Same spaces** and **Earliest openings**. Two groups can keep their original times on Birch Court. All five affected bookings fit on the same day, with 280 minutes of combined delay instead of 505. These are simulated bookings.
+
+**AWS Amplify Your Ideas** · #workplace-efficiency
 
 ## Run the demonstration
 
-Use Node 24 with npm. In this folder run `npm ci --ignore-scripts`, `npm run build` and `npm run preview`. Open http://127.0.0.1:4180. The build runs 35 tests. See [Verify the example](#verify-the-example) for a two-minute walkthrough. Stop the preview before starting the private service on the same port.
+Use Node 24 with npm. In this folder run `npm ci --ignore-scripts`, `npm run build` and `npm run preview`. Open http://127.0.0.1:4180. The build runs 43 tests. Use `npm run benchmark` for 1,722 simulated closures. See [Verify the example](#verify-the-example) for a two-minute walkthrough. Stop the preview before starting the private service on the same port.
 
 ## Choose a mode
 
-**Single-file preview.** Open dist/index.html after building. Try roles switches between fictional accounts in the same browser. All data in this preview is accessible to whoever opens it. Use only synthetic examples. Static hosting also runs the preview. A preview is unsuitable for private conversations or protected accounts.
+**Single-file preview.** Open dist/index.html after building. Try roles switches between fictional accounts in the same browser. All data in this preview is accessible to whoever opens it. Use only synthetic examples. Static hosting also runs the preview. Use the preview with fictional data only. Duplicate tabs can show different calendar states. Reload if a stale-tab warning appears.
 
 **Private local service.** Install Node 24 and npm, then run the following commands inside this repository.
 
@@ -48,8 +54,8 @@ The server is a single-process review build. A local private file stores schedul
 - **Find a time** searches for a matching space within a seven-day period. Filter by sport, indoor or outdoor space, or favorites. Use the star by a space or under Manage spaces. Select the result and save a named booking.
 - **New booking** supports minute-level starts and variable durations. The day, hour and minute wheels account for turnover, field closures and matching team or staff tags. Separate tags with commas. Weekly repeats preview conflicts. A series can skip blocked dates with explicit approval. Cancellations support one occurrence or the current and later dates.
 - **Requests** includes unplaced makeups and standby requests. **Visitor view** saves a standalone page with that day's booking titles, openings and notices. Visitors can prepare a request file for manual return. Open that file in Requests to check live availability on this calendar. Only operator approval creates a booking. A saved page remains a snapshot. Do not include personal information in public labels. The calendar file uses local wall times and is a one-time import.
-- **Weather** takes an operator-specified time window. Outdoor spaces start selected. A partial interruption rebooks the full activity. Earliest openings, same spaces, same start times and manual hold are separate choices. Review changes, apply one plan and filter the resulting text for a particular booking. An applied plan updates the assigned accounts. In the private service, it also queues alerts for members with configured delivery consent. The algorithm scans for the earliest fitting windows in order over the event day and seven later days. This is a heuristic. External calendars, safety decisions, travel times, other parks and daylight saving changes are outside its scope.
-- **Start a new park** replaces the active facility. One calendar per private service or local preview is supported. Export a backup first. Use the menu to import a prior tournament JSON backup. This converts its proposed schedule to fields in a replacement facility. Check hours, tags, sports and memberships.
+- **Weather** takes an operator-specified time window. Outdoor spaces start selected. An interrupted activity needs a full new slot. A closure during post-game turnover leaves the finished game in place. Earliest openings, same spaces, same start times and manual hold are separate choices. Review changes, apply one plan and filter the resulting text for a particular booking. An applied plan updates the assigned accounts. In the private service, it also queues alerts for members with configured delivery consent. The algorithm scans for the earliest fitting windows in order over the event day and seven later days. This is a heuristic. External calendars, safety decisions, travel times, other parks and daylight saving changes are outside its scope.
+- **Start a new park** replaces the active facility. One calendar per private service or local preview is supported. Export a backup first. Replacing a park clears undo history, permissions and conversations. Use the menu to import a prior tournament JSON backup. This converts its proposed schedule to fields in a replacement facility. Check hours, tags, sports and memberships.
 
 ## Verify the example
 
