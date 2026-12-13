@@ -3,7 +3,7 @@ const {createHash}=require('node:crypto');
 const {execFileSync}=require('node:child_process');
 const config=JSON.parse(read('amplify.jsonc','utf8'));
 if(config.deploy.output_directory!=='dist')throw Error('Unexpected target.');
-execFileSync(process.execPath,['--test','tests/engine.test.cjs','tests/park.test.cjs','tests/access.test.cjs','tests/live.test.cjs'],{stdio:'inherit'});
+execFileSync(process.execPath,['--test','tests/engine.test.cjs','tests/park.test.cjs','tests/access.test.cjs','tests/live.test.cjs','tests/release.test.cjs'],{stdio:'inherit'});
 const get=name=>read('app/'+name,'utf8').replace(/\r\n/g,'\n');
 const css=(get('styles.css')+get('facility.css')+get('community.css')+get('features.css')).replace(/url\((fonts\/[\w.-]+.woff)\)/g,(_,f)=>'url(data:font/woff;base64,'+read('app/'+f).toString('base64')+')');
 const js=[read('node_modules/qrcode-generator/dist/qrcode.js','utf8').replace(/\r\n/g,'\n'),get('engine.js'),get('park.js'),get('access.js'),get('live.js'),get('ui.js'),get('facility.js').replace('/* COMMUNITY */',()=>get('community.js')+'\n'+get('features.js'))].join('\n');

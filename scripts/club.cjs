@@ -42,7 +42,7 @@ async function drain(){
    while(true){
      const job=db.jobs?.find(j=>j.state==='queued');
      if(!job)break;
-     const update=state=>store({...db,jobs:db.jobs.map(j=>j.uid===job.uid?{...j,state}:j)});
+     const update=state=>{if(db.jobs?.some(j=>j.uid===job.uid))store({...db,jobs:db.jobs.map(j=>j.uid===job.uid?{...j,state}:j)});};
      update('sending');
      update(await delivery.deliver(db,job));
    }
@@ -56,7 +56,7 @@ async function checkWeather(){
  if(!location||checking)return;
  checking=true;
  let watch;
- try{watch=await Relay.weather(location,(url,opts)=>fetch(url,{...opts,headers:{...opts.headers,'User-Agent':'RainoutRelay/3.0 ('+(origin||'local review')+')'}}));}
+ try{watch=await Relay.weather(location,(url,opts)=>fetch(url,{...opts,headers:{...opts.headers,'User-Agent':'RainoutRelay/3.1 ('+(origin||'local review')+')'}}));}
  catch{watch={location,checked:new Date().toISOString(),error:true,alerts:[]};}
  finally{checking=false;}
  if(db.location===location)store({...db,watch,lastCheck:Date.now()});
