@@ -42,4 +42,4 @@ A private queue records attempts. Jobs are checked again before sending. Opting 
 
 ## Repeat the checks
 
-Run `npm test` for the 35 local tests. For optional end-to-end verification use a Python virtual environment with Playwright, Pillow and zxing-cpp. Run `python -m playwright install chromium`, then `python tests/browser.py` after building. Port 4228 must be free. CHROME_BIN can point to an existing Chromium executable. Set CHECK_WEATHER to yes to include a live check of the public sample coordinate. This browser test uses a temporary database and disables external delivery.
+Run `npm test` for the 43 local tests. For optional end-to-end verification use a Python virtual environment with Playwright, Pillow and zxing-cpp. Run `python -m playwright install chromium`, then `python tests/browser.py` after building. Port 4228 must be free. CHROME_BIN can point to an existing Chromium executable. Set CHECK_WEATHER to yes to include a live check of the public sample coordinate. This browser test uses a temporary database and disables external delivery.

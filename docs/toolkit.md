@@ -9,6 +9,6 @@ I used the AWS Agent Toolkit for this project with Codex. The CLI output in [ins
 - The deployment source includes tests so the remote build can run them. The .amplifyignore file excludes documentation. The public build uses a content security policy inside the page.
 - The local build tests before creating the deployable files. The deployment checklist uses an account and region check before creating any app and takes the public URL from actual CLI output.
 
-Version 3 keeps the original installation transcript. The build runs the 35 tests in four Node suites before assembling dist/index.html. The QR encoder is embedded in the browser bundle. The push provider and private account store stay server-side.
+Version 3 retains the original installation transcript. The video shows version 3.0 with 35 tests. Version 3.1 runs 43 tests in five files before assembling dist/index.html. See the [verification notes](verification.md). The QR encoder is embedded in the browser bundle. The push provider and private account store stay server-side.
 
 The installation record is evidence of toolkit use, separate from live hosting. See the [official deployment guide](https://docs.aws.amazon.com/amplify/latest/userguide/deploy-with-ai-agents.html).
