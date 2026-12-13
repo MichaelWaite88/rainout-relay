@@ -117,7 +117,7 @@ function reschedule(s){
     reels[c].scrollTop=vals[c]*height();
   }
   function sync(){
-    if(!holder.isConnected)return;
+    if(!modal.open||!holder.isConnected||!height())return;
     reels.forEach((r,c)=>vals[c]=Math.max(0,Math.min(counts[c]-1,Math.round(r.scrollTop/height()))));
     refresh();
   }
@@ -346,7 +346,7 @@ function download(filename,text,type='text/plain'){
 }
 async function copy(text){
   try{await navigator.clipboard.writeText(text);notice('Copied to clipboard.');}
-  catch{popup('Copy manually',`<textarea readonly id="manual">${html(text)}</textarea>`);$('manual').select();}
+  catch{popup('Copy manually',`<textarea aria-label="Text to copy" readonly id="manual">${html(text)}</textarea>`);$('manual').select();}
 }
 function relevant(){return d.games.filter(g=>!team||[g.a,g.b].some(t=>R.norm(t)===team));}
 function message(){
@@ -418,6 +418,9 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button[data-do]');if(!b||b.disabled)return;
   const [name,i]=b.dataset.do.split(':');actions[name](Number(i));
 });
-window.addEventListener('hashchange',()=>{modal.close();render();});
+window.addEventListener('hashchange',()=>{
+ if(location.hash!=='#tournament'&&!location.hash.startsWith('#view=')){location.reload();return;}
+ modal.close();render();
+});
 render();
 })();

@@ -37,7 +37,7 @@ function alertsPanel(){
  const channels=[['sms','Text message'],['email','Email'],['push','Browser push']];
  const desc=secure?(t.live?'Only verified, configured channels can be enabled.':'External delivery is off. Your in-app updates are active.'):'Preview only. Choose channels to simulate preferences. Nothing leaves this browser.';
  popup('Schedule alerts',`<div class="mininote">${desc}</div>
- <div class="vsub">Latest changes</div><div class="recents">${items.map(a=>`<div class="notice"><strong>${H(a.title)}</strong><small>${H(stamp(a.when))}${a.count?' · '+a.count+' affected':''}</small>${a.rows.map(r=>`<div class="alertline">${H(r)}</div>`).join('')}</div>`).join('')||'<p>Changes to your schedule will appear here.</p>'}</div>
+ <div class="vsub">Latest changes</div><div class="recents" role="region" aria-label="Latest changes" tabindex="0">${items.map(a=>`<div class="notice"><strong>${H(a.title)}</strong><small>${H(stamp(a.when))}${a.count?' · '+a.count+' affected':''}</small>${a.rows.map(r=>`<div class="alertline">${H(r)}</div>`).join('')}</div>`).join('')||'<p>Changes to your schedule will appear here.</p>'}</div>
  <small>Check your schedule for current times. Only your assigned groups are included.</small>
  <div class="vsub">My delivery preferences</div>
  ${channels.map(([id,label])=>`<label class="channel"><input type="checkbox" id="notify${id}" ${t.chosen[id]?'checked':''} ${secure&&!t.available[id]?'disabled':''}>${label}<small>${!secure?'Preview':!t.available[id]?'Setup needed':id==='push'?'This browser':'Verified address'}</small></label>`).join('')}

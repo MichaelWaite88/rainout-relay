@@ -1,17 +1,26 @@
 
 const DISK='relay-groups-v2';
+let originalGroups=null;
+function groupsChanged(){
+ if(secure||!safeToSave)return false;
+ try{return originalGroups!==localStorage.getItem(DISK);}catch{return false;}
+}
 let clubState,offlineDb,busyWrite=false,activeGroup='',activePeer='',memberFilter='';
 const owner=()=>clubState?.user.role==='Operator';
 function offlinePersist(){
- try{const {data,...records}=offlineDb;localStorage.setItem(DISK,JSON.stringify(records));}catch{stored=false;}
+ if(!safeToSave||storageConflict)return;
+ if(groupsChanged()||stale())throw Error('Another tab saved changes. Reload this tab to continue.');
+ try{const {data,...records}=offlineDb;const raw=JSON.stringify(records);localStorage.setItem(DISK,raw);originalGroups=raw;}catch{stored=false;}
 }
 function offlineChange(a){
+ if(stale()||storageConflict||groupsChanged())throw Error('Another tab changed the calendar. Reload to see it before saving.');
+ if(!safeToSave&&a.op==='park'&&a.replace)safeToSave=true;
  const next=Club.apply(offlineDb,clubState.user.id,{revision:clubState.revision,...a},uid);
  ParkLive.record(offlineDb,next,a);
  if(a.op==="revoke"&&next.channels)delete next.channels[a.id];
  offlineDb=next;clubState=offlineView(next,clubState.user.id);
  offlinePersist();
- try{localStorage.setItem(KEY,JSON.stringify({data:next.data,day,fav:[...fav]}));}catch{stored=false;}
+ keepCalendar(next.data);
  return clubState;
 }
 async function rpc(cmd){
@@ -36,19 +45,19 @@ async function bootClub(){
    clubState=response.state;d=clubState.data;day=d.sample?d.home:localDate();
  }else{
    try{
-     const meta=JSON.parse(localStorage.getItem(DISK));
+     const meta=JSON.parse(originalGroups=localStorage.getItem(DISK));
      offlineDb=meta?{...meta,data:d}:Club.create(d);
      clubState=offlineView(offlineDb,'owner');
    }catch{offlineDb=Club.create(d);clubState=offlineView(offlineDb,'owner');}
  }
  render();
 }
-async function secureSave(data,msg,date,reset,replace,undoing){
+async function secureSave(changeSet,msg,date,reset,undoing,links){
  busyWrite=true;
  try{
-   const resp=await rpc({op:'park',revision:clubState.revision,data,replace});
+   const resp=await rpc({...changeSet,revision:clubState.revision});
    if(!resp)return false;
-   clubState=resp.state;finish(clubState.data,msg,date,reset,undoing);return true;
+   clubState=resp.state;finish(clubState.data,msg,date,reset,undoing,links,changeSet.replace);return true;
  }catch(err){toast(err.message);return false;}finally{busyWrite=false;}
 }
 async function change(cmd){
@@ -58,6 +67,7 @@ async function change(cmd){
      const resp=await rpc({revision:clubState.revision,...cmd});if(!resp)return false;
      clubState=resp.state;
    }else offlineChange(cmd);
+   if(['group','user','revoke'].includes(cmd.op))history=[];
    d=clubState.data;render();return true;
  }finally{busyWrite=false;}
 }
@@ -83,6 +93,7 @@ async function checkSession(){
    const result=await rpc({op:'state'});
    if(!result||busyWrite||old!==clubState||result.state.user.id!==old.user.id)return;
    if(thread&&thread!==$('feed')||!thread&&modal.open)return;
+   if(thread&&!modal.open)return;
    const draft=$('body')?.value,focused=document.activeElement===$('body'),pos=$('body')?.selectionStart;
    const room=activeGroup,peer=activePeer;
    clubState=result.state;d=clubState.data;history=[];render();
@@ -107,7 +118,7 @@ function accessBar(){
 }
 function switcher(){
  if(secure)return;
- popup('Preview a role',`<div class="mininote">Private demonstration. Switching roles here simulates permissions on this device. For separate sign-ins, use the local server included with the source.</div>
+ popup('Preview a role',`<div class="mininote">Example accounts share this browser. Use fictional details only. For separate sign-ins, use the local server included with the source.</div>
  ${offlineDb.users.map(x=>B('assume:'+x.id,`<span>${H(x.name)} · ${x.role}<small>${x.id==='owner'?'Park setup, reservations and weather':H(offlineView(offlineDb,x.id).rooms.map(g=>g.name).join(' · '))}</small></span>${ic(x.id===clubState.user.id?'check':'forward')}`,'toolrow')).join('')}`);
  action.assume=id=>{
    clubState=offlineView(offlineDb,id);d=clubState.data;activeGroup=activePeer=memberFilter='';history=[];
@@ -205,7 +216,7 @@ function userEdit(id){
  };
  action.pass=async()=>{
    const r=await rpc({op:'pass',id});if(!r)return;
-   popup('Private sign-in pass',`<p>For ${H(person.name)} only. The previous pass has been retired. Save this one privately. Nothing has been sent.</p><textarea id="newpass" readonly></textarea>${B('copykey','Copy pass','primary full')}`);
+   popup('Private sign-in pass',`<p>For ${H(person.name)} only. The previous pass has been retired. Save this one privately. Nothing has been sent.</p><textarea id="newpass" aria-label="Private sign-in pass" readonly></textarea>${B('copykey','Copy pass','primary full')}`);
    $('newpass').value=r.pass;action.copykey=()=>copy(r.pass);
  };
 }
@@ -222,7 +233,7 @@ function messages(){
  popup('Messages',`<div class="vg2">${sel('channel','Group',rooms.map(g=>[g.id,g.type+' · '+g.name]),activeGroup)}
  ${sel('recipient','Audience',[['','Group comments'],...allowed.map(x=>[x.id,x.name+' · '+x.role])],activePeer)}</div>
  <div class="mininote">${peer?'Direct message · '+H(peer.name)+' and you':H(group.name)+' · Visible to this group and the park operator'}</div>
- <div id="feed">${feed.map(x=>{
+ <div id="feed" role="region" aria-label="Conversation" tabindex="0">${feed.map(x=>{
    const person=people.find(y=>y.id===x.by);
    return `<div class="bubble ${x.by===user.id?'self':''}"><strong>${H(person?.name||'Former member')}</strong><small>${H(new Date(x.when).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</small><p>${H(x.body)}</p>
    ${x.by===user.id||owner()&&!x.to?B('deletepost:'+x.id,'Remove','link'):''}</div>`;
@@ -239,7 +250,14 @@ function messages(){
    if(!body)return toast('Write a message first.');
    if(await change({op:'post',room:activeGroup,to:activePeer,body}))messages();
  };
- action.refreshchat=async()=>{await refreshClub();if(clubState)messages();};
+ action.refreshchat=async()=>{
+   const box=$('body'),room=activeGroup,peer=activePeer;
+   await refreshClub();
+   if(!clubState||!modal.open||box!==$('body'))return;
+   const draft=box?.value;
+   messages();
+   if(draft&&room===activeGroup&&peer===activePeer&&$('body'))$('body').value=draft;
+ };
  action.deletepost=async id=>{if(await change({op:'remove',id}))messages();};
  action.mute=async()=>{if(await change({op:'block',room:activeGroup,to:activePeer}))messages();};
 }

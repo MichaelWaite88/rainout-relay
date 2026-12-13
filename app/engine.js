@@ -39,9 +39,10 @@ const Relay = (() => {
     if(match.startsWith('staff:'))return 'Shared staff already booked for '+h.a+' vs '+h.b+'.';
     return [g.a,g.b].find(v=>norm(v)===match.slice(5))+' is already playing.';
   }
+  const validOffset=(d,n)=> Date.parse(d.date)+n*86400000<=Date.UTC(2099,11,31);
   function restriction(d,g,s){
     const m=minuteOf(d,s),day=dayOf(d,s),f=s%d.fields.length;
-    if(!Number.isInteger(s)||s<0||day<0||day>horizon||s!==place(d,day,m,f))return 'Invalid time.';
+    if(!Number.isInteger(s)||s<0||day<0||day>horizon||!validOffset(d,day)||s!==place(d,day,m,f))return 'Invalid time.';
     if(g.lock && s!==g.s)return 'Unlock this game first.';
     if(absolute(d,s)<absolute(d,g.s))return 'Before the original kickoff.';
     if(m+d.step>DAY)return 'The game would run past midnight.';
@@ -73,7 +74,8 @@ const Relay = (() => {
       if(!days.has(day))days.set(day,regular());
       days.get(day).fill(why,start,end);
     }
-    const list=day=>days.get(day)||freeDay;
+    const pastLimit=Array(DAY).fill('Choose a date by December 31, 2099.');
+    const list=day=>validOffset(d,day)?days.get(day)||freeDay:pastLimit;
     const reason=(day,m)=>g.lock?'Unlock this game first.':(!Number.isInteger(day)||day<0||day>horizon||!Number.isInteger(m)||m<0||m>=DAY)?'Invalid start.':list(day)[m];
     function next(day,m){
       if(g.lock)return null;

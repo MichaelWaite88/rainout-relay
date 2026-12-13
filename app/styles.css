@@ -78,3 +78,5 @@ dialog.picker{padding:13px}
 #savetime{margin-top:9px}
 }
 @media print{.manualopen{display:none}}
+
+#toast,#feedback,#notice{pointer-events:none}

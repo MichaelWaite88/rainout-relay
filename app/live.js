@@ -21,7 +21,7 @@ const ParkLive=(()=>{
      if(prev.bookings.some(a=>!existing.has(a.id)))rows.push('A booking left your schedule. Check your current list.');
      const member=after.users.find(x=>x.id===id);
      const holds=d=>d.holds.flatMap(h=>{
-       const places=h.places.filter(v=>member.role==='Operator'||member.groups.includes('field_'+v)||[...prev.bookings,...next.bookings].some(b=>b.place===v&&b.date===h.date&&b.start<h.end&&b.start+b.length+(P.space(d,v)?.buffer||0)>h.start));
+       const places=h.places.filter(v=>member.role==='Operator'||member.groups.includes('field_'+v)||[...prev.bookings,...next.bookings].some(b=>b.place===v&&b.date===h.date&&b.start<h.end&&b.start+b.length>h.start));
        return places.length?[[h.kind,places,h.date,h.start,h.end,h.note]]:[];
      });
      const weather=JSON.stringify(holds(prev))!==JSON.stringify(holds(next));

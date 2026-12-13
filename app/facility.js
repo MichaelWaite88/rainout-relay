@@ -33,16 +33,36 @@ const nice=(date)=>P.fmt(date,{month:'short',day:'numeric',year:'numeric'});
 const line=(b)=>P.clock(b.start)+' – '+P.clock(b.start+b.length);
 const secure=document.documentElement.dataset.access==='local';
 const KEY='rainout-relay-venue-2';
+let originalRecord=null,storageConflict=false;
 let d,day,view='day',filter='All',sport='',fav=new Set(),history=[],timer,stored=true,action={},safeToSave=true;
 if(!secure)try{
- const raw=localStorage.getItem(KEY);
- if(raw){const a=JSON.parse(raw);d=P.validate(a.data);day=/^20\d\d-\d\d-\d\d$/.test(a.day)?a.day:d.home;fav=new Set(a.fav||[]);}
+ const raw=originalRecord=localStorage.getItem(KEY);
+ if(raw){const a=JSON.parse(raw);d=P.validate(a.data);day=P.validDay(a.day)?a.day:d.home;fav=new Set(a.fav||[]);}
 }catch{safeToSave=false;stored=false;}
 if(!d){d=P.demo(localDate());day=d.home;}
 /* COMMUNITY */
+// Keep a stale second tab from replacing work already saved by another tab.
+function stale(){
+ if(secure||!safeToSave)return false;
+ try{
+   const other=localStorage.getItem(KEY);
+   if(other!==originalRecord&&JSON.stringify(JSON.parse(other)?.data)!==JSON.stringify(JSON.parse(originalRecord)?.data)){
+     storageConflict=true;stored=false;
+     return true;
+   }
+ }catch{stored=false;}
+ return false;
+}
+function keepCalendar(data){
+ if(!safeToSave||storageConflict)return;
+ try{
+   const snapshot=JSON.stringify({data,day,fav:[...fav]});
+   localStorage.setItem(KEY,snapshot);originalRecord=snapshot;stored=true;
+ }catch{stored=false;}
+}
 function save(){
  if(!safeToSave||secure||clubState?.user.role!=='Operator')return;
- try{localStorage.setItem(KEY,JSON.stringify({data:d,day,fav:[...fav]}));stored=true;}catch{stored=false;}
+ if(!stale()&&!groupsChanged())keepCalendar(d);
 }
 function toast(t){
  const e=modal.open?$('feedback'):$('toast');if(!e)return;
@@ -57,15 +77,22 @@ function popup(title,body,cls=''){
 function commit(data,msg,date=day,reset=false,replace=false,undoing=false){
  P.validate(data);
  if(clubState.user.role!=='Operator')throw Error('Operator only.');
- if(secure){
-   return secureSave(data,msg,date,reset,replace,undoing);
- }
- offlineChange({op:'park',data,replace});
- finish(data,msg,date,reset,undoing);
+ const nextIds=new Set(data.bookings.map(b=>b.id));
+ const links=replace||undoing?[]:clubState.rooms.filter(g=>g.type!=='Field')
+    .flatMap(g=>g.bookings.filter(id=>!nextIds.has(id)).map(id=>[g.id,id]));
+ const changeSet={op:'park',data,replace,restoreLinks:undoing?.links||[]};
+ if(secure)return secureSave(changeSet,msg,date,reset,undoing,links);
+ offlineChange(changeSet);
+ finish(data,msg,date,reset,undoing,links,replace);
 }
-function finish(data,msg,date,reset,undoing){
- if(!undoing)
- history.push({d,day,fav:[...fav]});if(history.length>20)history.shift();
+function finish(data,msg,date,reset,undoing,links,replace){
+ if(replace){history=[];fav=new Set();}
+ else if(!undoing){
+   history.push({d,day,fav:[...fav],links});
+   if(history.length>20)history.shift();
+ }else{
+   history.pop();fav=new Set(undoing.fav);
+ }
  d=data;day=date;modal.close();
  if(reset){filter='All';sport='';view='day';}
  render();if(msg)toast(msg);
@@ -78,7 +105,7 @@ function download(name,text,type='text/plain'){
 }
 async function copy(text){
  try{await navigator.clipboard.writeText(text);toast('Copied. Nothing was sent.');}
- catch{popup('Copy text',`<textarea id="clip" readonly>${H(text)}</textarea>`);$('clip').select();}
+ catch{popup('Copy text',`<textarea id="clip" aria-label="Text to copy" readonly>${H(text)}</textarea>`);$('clip').select();}
 }
 const vName=id=>P.space(d,id).name;
 const spaceIcon=v=>v.kind==='Court'||v.kind==='Gym'?'court':'field';
@@ -88,7 +115,7 @@ const here=()=>d.venues.filter(v=>filter==='All'||(filter==='Fields'?['Field','D
 const visible=(date,ids)=>P.dayList(d,date).filter(b=>ids.includes(b.place)&&(!sport||P.norm(b.sport)===P.norm(sport)));
 function dayStrip(){
  const start=P.plus(day,-((new Date(day+'T12:00Z').getUTCDay()+6)%7));
- return Array.from({length:7},(_,i)=>P.plus(start,i));
+ return Array.from({length:7},(_,i)=>P.plus(start,i)).filter(P.validDay);
 }
 function calendarDay(venues){
  if(!venues.length)return '<div class="blank">No matching spaces. '+B('clear','Clear filters','link')+'</div>';
@@ -119,6 +146,7 @@ function listRow(b){
  return B('book:'+b.id,`<span><b>${P.clock(b.start)}</b><small>${b.length} min</small></span><span><strong>${H(b.title)}</strong><small>${H(vName(b.place))} · ${H(b.sport)} · ${b.kind}${b.series?' · Weekly':''}</small></span>${ic('forward',15)}`,'vlistrow hue'+vKey(b.place));
 }
 function agenda(ds,venues){
+ if(!venues.length)return '<div class="blank">No matching spaces. '+B('clear','Clear filters','link')+'</div>';
  const ids=venues.map(v=>v.id);
  return ds.map(date=>{
    const items=visible(date,ids);
@@ -127,6 +155,11 @@ function agenda(ds,venues){
    ${items.map(listRow).join('')||`<div class="blank">No matching bookings. ${B('addday:'+date,'Book a space','link')}</div>`}</section>`;
  }).join('');
 }
+function exampleClosure(){
+ if(secure||!d.sample||day!==d.home||d.holds.some(h=>h.date===day)||!P.space(d,'oak'))return null;
+ const h={id:'',kind:'Weather delay',date:day,start:540,end:660,note:'',places:d.venues.filter(v=>!v.indoor).map(v=>v.id)};
+ return P.affected(d,h).length?h:null;
+}
 function render(){
  if(clubState.user.role!=='Operator')return memberScreen();
  save();document.body.classList.add('facility');document.title=d.name+' · Rainout Relay';
@@ -134,11 +167,12 @@ function render(){
  const week=dayStrip(),venues=here(),items=P.dayList(d,day);
  const waiting=d.bookings.filter(x=>x.pending).length,holds=d.holds.filter(x=>x.date===day);
  $('nav').innerHTML=B('guest',ic('share')+'<span>Visitor view</span>','flat visitor','aria-label="Visitor view"')+B('weather',ic('rain')+'Weather','secondary weathernav')+B('new',ic('plus')+'<span class="longname">New booking</span><span class="compactname">Book</span>','primary')+ib('menu','menu','Manage park and tools');
- const spots=d.venues.filter(v=>v.indoor).length;
- const subtitle=[d.venues.length+' spaces',spots?spots+' indoor':'',items.length+' bookings',holds.length?holds.length+' advisories':''].filter(Boolean).join(' · ');
+ const spots=d.venues.filter(v=>v.indoor).length,example=exampleClosure();
+ const subtitle=[d.venues.length+' spaces',spots?spots+' indoor':'',items.length+(items.length===1?' booking':' bookings'),holds.length?holds.length+(holds.length===1?' advisory':' advisories'):''].filter(Boolean).join(' · ');
  root.innerHTML=`<section class="vhero ${holds.length?'storm':''}"><div class="art">${$('scenery').innerHTML}</div>
  <div class="eyebrow"><b></b>${d.sample?'Example park':'Facility calendar'}</div>
- ${B('manage',H(d.name)+ic('down',21),'vtitle')}<p>${subtitle}</p></section>
+ ${B('manage',H(d.name)+ic('down',21),'vtitle')}<p>${subtitle}</p>
+ ${example?B('trial',ic('rain',17)+'Try a rainout '+ic('forward',14),'trial'):''}</section>
  ${accessBar()}
  <div class="vtoolbar"><div class="datecluster">${ib('prev','back','Previous week')}<label class="vdate">${ic('cal')}${nice(day)}<input aria-label="Jump to date" id="jumpdate" type="date" min="2000-01-01" max="2099-12-31" value="${day}"></label>${ib('next','forward','Next week')}${B('today','Today','link vtoday')}</div>
  <div class="seg vseg">${['day','week'].map(k=>B('view:'+k,k==='day'?'Day':'Week','','aria-pressed="'+(view===k)+'"')).join('')}</div>
@@ -151,7 +185,7 @@ function render(){
  ${waiting?B('inbox',waiting+' awaiting a new time '+ic('next'),'warnline'):''}
  ${(view==='day'?holds:[]).map(h=>B('hold:'+h.id,ic('rain')+H(h.kind)+' · '+P.clock(h.start)+' – '+P.clock(h.end)+' · '+h.places.length+' space'+(h.places.length===1?'':'s')+ic('next'),'warnline')).join('')}
  ${view==='day'?`<div class="desktopday">${calendarDay(venues)}</div><div class="mobileday">${agenda([day],venues)}</div>`:agenda(week,venues)}
- <div class="vfooter">${stored?'Saved in this browser':'Storage unavailable · export a backup'}${B('export','Export backup','link')}${B('manage','Manage spaces','link')}${secure?'':B('tournament','Tournament planner','link')}</div>`;
+ <div class="vfooter">${secure?'Saved on the private service':storageConflict?'Another tab changed the calendar. Reload to continue.':stored?'Saved in this browser':'Storage unavailable · export a backup'}${B('export','Export backup','link')}${B('manage','Manage spaces','link')}${secure?'':B('tournament','Tournament planner','link')}</div>`;
  $('jumpdate').onchange=()=>{if($('jumpdate').value&&$('jumpdate').validity.valid){day=get('jumpdate');render();}};
  $('sportfilter').onchange=()=>{sport=get('sportfilter');render();};
 }
@@ -183,7 +217,7 @@ function mountWheels(base,initial,read,changed,getSlots){
    changed(dates[values[0]],values[1]*60+values[2]);
  }
  const sync=()=>{
-   if(!els[0].isConnected)return;
+   if(!modal.open||!els[0].isConnected||!height())return;
    els.forEach((r,c)=>values[c]=Math.max(0,Math.min(n[c]-1,Math.round(r.scrollTop/height()))));update();
  };
  const jump=(c,i)=>{values[c]=i;els[c].scrollTop=i*height();};
@@ -213,13 +247,14 @@ function booking(input={},request=''){
  const editing=d.bookings.find(x=>x.id===input.id);
  const base=editing?.date||input.date||day;
  const chosen=P.space(d,input.place)||here()[0]||d.venues[0];
- const b={id:uid(),date:base,title:'',start:chosen.open,place:chosen.id,length:60,kind:'Rental',sport:chosen.sports.includes(sport)?sport:chosen.sports[0],tags:'',series:'',...input,pending:false};
+ const b={id:uid(),date:base,title:'',start:chosen.open,place:chosen.id,length:60,kind:'Rental',sport:P.fits(chosen,sport)?sport:chosen.sports[0],tags:'',series:'',...input,pending:false};
  if(request)b.id=uid();
  if(!editing&&!request&&input.start===undefined){
    const ids=here().map(v=>v.id);
    const next=P.first(d,{...b,start:0},6,ids.length?ids:[b.place])[0];
    if(next)Object.assign(b,next);
  }
+ b.sport=availableSports().find(s=>P.norm(s)===P.norm(b.sport))||b.sport;
  const matching=()=>d.venues.filter(v=>P.fits(v,b.sport)).map(v=>[v.id,v.name]);
  const current=editing?`<div class="curr">${editing.pending?'Awaiting a new time':H(P.when(d,editing))}</div>`:'';
  const presets=[...new Set([30,45,60,75,90,120,b.length])].sort((a,b)=>a-b);
@@ -276,7 +311,7 @@ function booking(input={},request=''){
  function titleOK(){read();if(!b.title){$('vtitle').focus();toast('Add a booking name.');return false;}return true;}
  action.queue=()=>{
    wheel.sync();if(!titleOK())return;
-   if(!problem||!Number.isInteger(b.length)||b.length<1||b.length>1440)return toast('Check the request.');
+   if(!problem||!P.validDay(b.date)||!Number.isInteger(b.length)||b.length<1||b.length>1440)return toast('Check the request.');
    const row={...b,id:uid(),series:''};
    commit({...d,queue:d.queue.concat(row)},'Waitlisted · no message sent.');
  };
@@ -310,7 +345,7 @@ function find(){
  let results=[];
  function search(){
    const b={id:'',date:get('fdate'),start:readTime('ftime'),length:+get('flength'),sport:get('fsport'),tags:get('ftags')};
-   if(!b.date||!$('fdate').validity.valid||!Number.isInteger(b.start)||!Number.isInteger(b.length)||b.length<1){$('found').textContent='Check the date, time and duration.';return;}
+   if(!b.date||!$('fdate').validity.valid||!Number.isInteger(b.start)||!Number.isInteger(b.length)||b.length<1||b.length>1440){$('found').textContent='Check the date, time and duration.';return;}
    const ids=d.venues.filter(v=>[true,v.indoor,!v.indoor,fav.has(v.id)][$('fwhere').selectedIndex]).map(x=>x.id);
    results=P.first(d,b,6,ids);
    $('found').innerHTML=results.map((x,i)=>B('take:'+i,`<span><strong>${H(vName(x.place))}</strong><small>${P.fmt(x.date)} · ${line(x)} · ${P.space(d,x.place).indoor?'Indoor':'Outdoor'}</small></span>${ic('next')}`,'toolrow')).join('')||'<p>No matching openings. Try a different space or duration.</p>';
@@ -347,16 +382,16 @@ function weather(old){
  action.compare=()=>plans(getHold());
  review();
 }
-function plans(h){
+function plans(h,trial=false){
  const modes=[['soon','Earliest openings'],['stay','Same spaces'],['clock','Same start times'],['hold','Hold for review']];
  const results=modes.map(([name])=>P.impact(d,h,name));
  const n=results[0].metrics.total;
- popup('Compare recovery plans',`<p>${P.fmt(h.date)} · ${P.clock(h.start)} – ${P.clock(h.end)} · ${n} affected</p>
+ popup('Compare recovery plans',`<p>${trial?'Rain closes the outdoor spaces':P.fmt(h.date)} · ${P.clock(h.start)} – ${P.clock(h.end)} · ${n} affected</p>
  <div class="planoptions">${modes.map(([k,label],i)=>{
    const m=results[i].metrics;
-   return B('option:'+i,`<b>${label}</b><span>${i===3?n+' pending':m.saved+' scheduled · '+m.days+' later date'+(m.days===1?'':'s')}</span><small>${i===3?'Resolve each manually':m.same+' on time · '+m.moves+' venue changes'}</small>`,'planopt','id="mode'+i+'"');
- }).join('')}</div><div id="planresult"></div>
- <div class="vacts">${B('revise','Back')}${B('apply','Apply plan','primary')}</div>
+   return B('option:'+i,`<b>${label}</b><span>${i===3?n+' pending':m.saved+' scheduled'+(m.saved?' · '+(m.days?m.days+' later':'same day'):'')}</span><small>${i===3?'Resolve each manually':m.same+' on time · '+m.moves+(m.moves===1?' switch':' switches')}</small>`,'planopt','id="mode'+i+'"');
+ }).join('')}</div><div id="planresult" aria-live="polite"></div>
+ <div class="vacts">${B('revise',trial?'Edit closure':'Back')}${B('apply','Apply plan','primary')}</div>
  <small>Checks the next seven days. Games interrupted mid-play are rebooked for their full duration. ${secure?"Applying updates the visitor link and alerts affected accounts.":"Applying updates the preview inbox."}</small>`,'wide');
  let selected=0;
  function show(i){
@@ -364,10 +399,11 @@ function plans(h){
    for(let j=0;j<results.length;j++)$('mode'+j).setAttribute('aria-pressed',String(j===selected));
    const {metrics:m,changes}=results[selected];
    const stay=results[1].metrics;
-   const benefit=selected===0&&stay.saved===m.saved&&stay.delay>m.delay?
-     '<div class="benefit">'+(stay.delay-m.delay).toLocaleString()+' fewer minutes of delay than keeping the same spaces</div>':'';
-   $('planresult').innerHTML=`<div class="mininote"><b>${m.total-m.saved} pending</b> · ${m.delay.toLocaleString()} min total delay on placed bookings${benefit}</div>
-     <div class="impactdetails">${changes.map(({before:a,after:b})=>`<div class="impactrow"><b>${H(a.title)}</b><small>${H(P.when(d,a))}</small><span class="${b.pending?'rust':'ok'}">→ ${H(P.when(d,b))}</span></div>`).join('')||'<p>Only availability changes.</p>'}</div>`;
+   const benefit=selected===0&&stay.saved===m.saved&&m.saved===m.total&&stay.delay>m.delay?
+     `<div class="benefit"><strong>${(stay.delay-m.delay).toLocaleString()} fewer minutes of delay</strong><span>${stay.delay.toLocaleString()} min on the original spaces · ${m.delay.toLocaleString()} min with moves</span></div>`:'';
+   const summary=benefit||(!m.total?'No bookings need to move.':!m.saved?'<b>'+m.total+' pending</b> · Choose a new time for each booking.':'<b>'+(m.total-m.saved)+' pending</b> · '+m.delay.toLocaleString()+' min total delay on placed bookings');
+   $('planresult').innerHTML=`<div class="mininote">${summary}</div>
+     <div class="impactdetails" role="region" aria-label="Booking changes" tabindex="0">${changes.map(({before:a,after:b})=>`<div class="impactrow"><b>${H(a.title)}</b>${!b.pending&&b.start===a.start&&b.date===a.date?'<em class="ontime">On time</em>':''}<small>${H(P.when(d,a))}</small><span class="${b.pending?'rust':'ok'}">→ ${H(P.when(d,b))}</span></div>`).join('')||'<p>Applying this closure will block new bookings in the selected window.</p>'}</div>`;
  }
  action.option=show;action.revise=()=>weather(h);
  action.apply=()=>{
@@ -394,7 +430,7 @@ function hold(id){
 }
 function message(entry,singles=[]){
  popup('Review update',`<p>${H(entry.name)}</p>${singles.length?sel('aud','Audience',[['all','All affected bookings'],...singles.map(([name],i)=>[String(i),name])],'all'):''}
- <textarea id="msgbody" readonly></textarea><div class="vacts">${B('savetext','Save text')}${B('copytext','Copy update','primary')}</div>
+ <textarea id="msgbody" aria-label="Schedule update" readonly></textarea><div class="vacts">${B('savetext','Save text')}${B('copytext','Copy update','primary')}</div>
  <small>This message is for manual sharing. Check Alerts for schedule updates.</small>`);
  $('msgbody').value=entry.body;
  if($('aud'))$('aud').oninput=()=>$('msgbody').value=get('aud')==='all'?entry.body:singles[+get('aud')][1];
@@ -480,7 +516,7 @@ function loadRequest(file){
 
 function visitor(){
  popup('Visitor view',`<p>${H(d.name)} · ${nice(day)}</p>${sel('which','Show',[['all','All spaces'],...d.venues.map(v=>[v.id,v.name])],'all')}
- <div id="public"></div><div class="vacts">${B('ics','Calendar file')}${B('snapshot','Save visitor page','primary')}</div>
+ <div id="public" role="region" aria-label="Visitor schedule" tabindex="0"></div><div class="vacts">${B('ics','Calendar file')}${B('snapshot','Save visitor page','primary')}</div>
  <small>Visitors can download a request from the saved page. Open their file in Requests. Booking names and notices are visible. Calendar imports are one-time snapshots.</small>`,'wide');
  let body,items;
  function preview(){
@@ -535,7 +571,7 @@ function manage(){
 function restore(data){
  P.validate(data);
  popup('Replace calendar?',`<p>Load ${H(data.name)} with ${data.venues.length} spaces and ${data.bookings.length} bookings. Replacing the calendar also removes member access and conversations. Your tournament planner is separate.</p>${B('export','Save current backup','secondary full')}${B('replace','Replace calendar','primary full')}`);
- action.replace=()=>{safeToSave=true;commit(data,'Calendar loaded.',data.home,true,true);};
+ action.replace=()=>{commit(data,'Calendar loaded.',data.home,true,true);};
 }
 function tournamentCopy(imported){
  const raw=imported||localStorage.getItem('rainout-relay-1');
@@ -562,7 +598,7 @@ function toolsMenu(){
  ${secure?'':link('tournament','field','Tournament planner')+link('importboard','next','Copy tournament to calendar')}
  ${link('export','file','Save backup')}${link('import','share','Restore backup or tournament')}${link('reset','undo','Load example park')}
  <input hidden id="loadfile" type="file" accept=".json,application/json">
- <p class="hint">One park is saved in this browser. Keep a backup before switching parks. Calendar times are local to the venue. Changes stay on this device. The operator supplies weather decisions and sends any updates.</p>`);
+ <p class="hint">${secure?'Authorized members share this park through the private service.':'One park is saved in this browser. Changes stay on this device.'} Keep a backup before switching parks. Calendar times are local to the venue. The operator supplies weather decisions and sends any updates.</p>`);
  $('loadfile').onchange=async e=>{
    const file=e.target.files[0];if(!file)return;
    try{if(file.size>5000000)throw Error('Too large');const data=JSON.parse(await file.text());if(data.games&&data.fields)tournamentCopy(data);else restore(data);}catch{toast('Choose a valid facility backup under 5 MB.');}
@@ -573,6 +609,7 @@ function favorite(id){if(fav.has(id))fav.delete(id);else fav.add(id);render();}
 function go(date){if(!/^20\d\d-/.test(date))throw Error('Choose a date from 2000 to 2099.');day=date;render();}
 const ops={
  ...communityActions,...liveActions,
+ trial:()=>{const h=exampleClosure();if(h)plans({...h,id:uid()},true);},
  close:()=>modal.close(),menu:toolsMenu,manage,editspace,createpark:()=>editspace('',true),addspace:()=>editspace(''),
  prev:()=>go(P.plus(day,-7)),next:()=>go(P.plus(day,7)),select:go,today:()=>go(localDate()),day:x=>{view='day';go(x);},view:v=>{view=v;render();},
  filter:k=>{filter=k;render();},clear:()=>{filter='All';sport='';render();},new:()=>booking(),addday:date=>booking({date}),
@@ -580,7 +617,7 @@ const ops={
  star:favorite,favmanage:id=>{favorite(id);manage();},reset:()=>restore(P.demo(localDate())),
  export:()=>download('Park-'+day+'.json',JSON.stringify(d,null,2),'application/json'),
  tournament:()=>{location.hash='tournament';location.reload();},importboard:tournamentCopy,
- undo:()=>{const old=history.pop();if(old){fav=new Set(old.fav);commit(old.d,'Change undone.',old.day,true,false,true);}}
+ undo:()=>{const old=history.at(-1);if(old)return commit(old.d,'Change undone.',old.day,true,false,old);}
 };
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]'),lane=e.target.closest('[data-lane]');

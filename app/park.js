@@ -60,11 +60,14 @@ const Park=(()=>{
         if(name)blocks.push([x.start,x.start+x.length,0,'Shared team or staff · '+x.title]);
       }
     }
-    for(const h of d.holds)if(h.date===date&&h.places.includes(v.id))blocks.push([h.start,h.end,v.buffer,h.kind+' · '+clock(h.start)+' – '+clock(h.end)]);
+    // Turnover separates bookings. A closure can overlap idle reset time.
+    for(const h of d.holds)if(h.date===date&&h.places.includes(v.id))blocks.push([h.start,h.end,0,h.kind+' · '+clock(h.start)+' – '+clock(h.end)]);
     return blocks;
   }
   // A legal interval represents consecutive starting minutes, inclusive.
+  const validDay=x=>typeof x==='string'&&/^20\d\d-\d\d-\d\d$/.test(x)&&!isNaN(Date.parse(x))&&plus(x,0)===x;
   function windows(d,b,date=b.date,id=b.place){
+    if(!validDay(date))return [];
     const v=space(d,id);
     if(!v||!fits(v,b.sport)||!Number.isInteger(b.length)||b.length<1)return [];
     let intervals=[[v.open,v.close-b.length-v.buffer]].filter(([x,y])=>x<=y);
@@ -76,6 +79,7 @@ const Park=(()=>{
     return intervals;
   }
   function issue(d,b){
+    if(!validDay(b.date))return 'Choose a date from 2000 to 2099.';
     const v=space(d,b.place);
     if(!v||!fits(v,b.sport))return 'Choose a space that supports this sport.';
     if(!Number.isInteger(b.length)||b.length<1||!Number.isInteger(b.start))return 'Check the time and duration.';
@@ -103,7 +107,7 @@ const Park=(()=>{
     });
   }
   function affected(d,h){
-    return dayList(d,h.date).filter(b=>h.places.includes(b.place)&&overlap(b.start,b.start+b.length+space(d,b.place).buffer,h.start,h.end));
+    return dayList(d,h.date).filter(b=>h.places.includes(b.place)&&overlap(b.start,b.start+b.length,h.start,h.end));
   }
   function impact(d,h,mode){
     const hit=affected(d,h),moving=new Set(hit.map(b=>b.id));
@@ -128,7 +132,7 @@ const Park=(()=>{
     function check(x,reason='Invalid facility data.'){if(!x)throw Error(reason);}
     const num=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
     const str=(t,n=70,empty=false)=>typeof t==='string'&&(empty||t.trim().length>0)&&t.length<=n&&!/[\u0000-\u001f]/.test(t);
-    const date=x=>typeof x==='string'&&/^20\d\d-\d\d-\d\d$/.test(x)&&!isNaN(Date.parse(x))&&plus(x,0)===x;
+    const date=validDay;
     const id=x=>typeof x==='string'&&/^[\w-]{1,65}$/.test(x);
     check(d?.version===2&&str(d.name,50)&&date(d.home)&&typeof d.sample==='boolean');
     const used=new Set();
@@ -173,6 +177,6 @@ const Park=(()=>{
     const fold=s=>{let n=0,t='';for(const ch of s){const bytes=new TextEncoder().encode(ch).length;if(n+bytes>75){t+='\r\n ';n=1;}t+=ch;n+=bytes;}return t;};
     return [...lines,'END:VCALENDAR',''].map(fold).join('\r\n');
   }
-  return {fmt,plus,span,clock,norm,tokens,sports,space,fits,overlap,sort,dayList,when,types,surfaces,conditions,clone,demo,windows,issue,first,series,affected,impact,validate,calendar};
+  return {validDay,fmt,plus,span,clock,norm,tokens,sports,space,fits,overlap,sort,dayList,when,types,surfaces,conditions,clone,demo,windows,issue,first,series,affected,impact,validate,calendar};
 })();
 if(typeof module!=='undefined')module.exports=Park;

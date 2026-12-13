@@ -70,6 +70,16 @@ const Club=(()=>{
        else{
          s.data=a.data;
          for(const g of s.groups)g.bookings=g.bookings.filter(i=>s.data.bookings.some(b=>b.id===i));
+         // Reattach returning fixtures to existing teams and leagues only.
+         if(a.restoreLinks?.length){
+           const prior=new Set(input.data.bookings.map(b=>b.id));
+           const nowIds=new Set(s.data.bookings.map(b=>b.id));
+           for(const [gid,bid] of a.restoreLinks){
+             const room=s.groups.find(g=>g.id===gid);
+             guard(room&&nowIds.has(bid)&&!prior.has(bid),'Refresh the calendar before restoring assignments.');
+             if(!room.bookings.includes(bid))room.bookings.push(bid);
+           }
+         }
          const valid=groups(s).map(g=>g.id);
          for(const m of s.users)m.groups=m.groups.filter(x=>valid.includes(x));
        }
