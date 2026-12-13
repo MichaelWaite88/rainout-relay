@@ -106,5 +106,25 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as pl:
    click(owner,'stopweather');owner.wait_for_selector('text=Start monitoring')
    assert not errors,errors
    print('Operator weather start and stop PASS',flush=True)
+  click(parent,'refreshchat')
+  assert parent.input_value('#body')=='My unsent reply' and parent.input_value('#recipient')=='coach'
+  click(parent,'close');click(coach,'close')
+  if owner.locator('dialog[open]').count():click(owner,'close')
+  click(owner,'reload')
+  owner.wait_for_timeout(280)
+  click(owner,'book:b0');click(owner,'cancelbook');click(owner,'onecancel')
+  owner.locator('dialog').wait_for(state='hidden')
+  click(owner,'undo')
+  owner.wait_for_selector('[data-act="book:b0"]:visible')
+  click(coach,'reload')
+  coach.wait_for_selector('[data-act="adjust:b0"]')
+  print('Restored fixture retained coach permissions and manual refresh retained draft PASS',flush=True)
+  click(owner,'people');click(owner,'edituser:outside');click(owner,'revoke');click(owner,'confirmrevoke')
+  owner.wait_for_selector('text=Access & assignments')
+  click(other,'reload') if other.locator('[data-act="reload"]').count() else None
+  other.wait_for_selector('#secret')
+  click(owner,'close');click(owner,'leave');owner.wait_for_selector('#secret')
+  assert not errors,errors
+  print('Revoked session returned to sign in and operator signed out PASS',flush=True)
  finally:
   b.close();proc.terminate();proc.wait()
